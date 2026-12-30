@@ -1,23 +1,26 @@
-name: Android build
-on: [push, workflow_dispatch]
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: '[ -f settings.gradle ] || unzip -o HYDRA-FLOW-FULL-PROJECT.zip -x ".github/*"'
+      - name: Unzip project
+        run: unzip -o "$(ls ScreenRotate*.zip | head -n 1)" -d work
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: 17}
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-        with: {gradle-version: '8.9'}
+        with:
+          gradle-version: '8.7'
       - name: Build
-        shell: bash
-        run: gradle assembleDebug --stacktrace 2>&1 | tee build.log
-      - if: success()
-        uses: actions/upload-artifact@v4
-        with: {name: HydraFlow-apk, path: app/build/outputs/apk/debug/*.apk, if-no-files-found: error}
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with: {name: build-log, path: build.log}
-      - if: always()
-        run: 'echo "Build result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"'
+        working-directory: work
+        run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: work/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
